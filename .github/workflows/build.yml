@@ -1,0 +1,32 @@
+name: Android APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Unpack game files
+        run: unzip -o app.zip && mkdir -p assets && cp icon.png assets/icon-only.png && ls www www/m
+      - run: npm install
+      - run: npx cap add android
+      - name: App icon
+        continue-on-error: true
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#1b1340'
+      - run: npx cap sync android
+      - name: Rotate freely
+        run: sed -i '0,/<activity/s//<activity android:screenOrientation="fullSensor"/' android/app/src/main/AndroidManifest.xml
+      - name: Build APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kubok-arena-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
